@@ -1,4 +1,4 @@
-env
+.env
 proxy-test.py
 
 .claude/plans/
