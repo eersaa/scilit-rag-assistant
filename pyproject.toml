@@ -19,6 +19,7 @@ dependencies = [
 dev = [
     "pytest",
     "reportlab>=4.4.10",
+    "ruff>=0.15.7",
 ]
 
 [tool.pytest.ini_options]

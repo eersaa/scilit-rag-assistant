@@ -3,46 +3,22 @@
 Tests extract_texts, split_chunks, and build_vectorstore individually.
 """
 
-import io
+import shutil
 
 import pypdf
 import pytest
-from reportlab.lib.pagesizes import letter
-from reportlab.pdfgen import canvas
 
 from indexer import build_vectorstore, extract_texts, split_chunks
+from tests.conftest import _make_pdf_page
 
 
 @pytest.fixture
 def empty_page_pdf(tmp_path):
     """Create a PDF where the second page has no text content."""
     writer = pypdf.PdfWriter()
-
-    # Page 1: has text
-    buf = io.BytesIO()
-    c = canvas.Canvas(buf, pagesize=letter)
-    c.drawString(72, 720, "Real content on page one.")
-    c.showPage()
-    c.save()
-    buf.seek(0)
-    page1 = pypdf.PageObject.create_blank_page(width=72, height=72)
-    page1.merge_page(pypdf.PdfReader(buf).pages[0])
-    writer.add_page(page1)
-
-    # Page 2: blank (no text)
-    blank = pypdf.PageObject.create_blank_page(width=72, height=72)
-    writer.add_page(blank)
-
-    # Page 3: has text
-    buf2 = io.BytesIO()
-    c2 = canvas.Canvas(buf2, pagesize=letter)
-    c2.drawString(72, 720, "Content on page three.")
-    c2.showPage()
-    c2.save()
-    buf2.seek(0)
-    page3 = pypdf.PageObject.create_blank_page(width=72, height=72)
-    page3.merge_page(pypdf.PdfReader(buf2).pages[0])
-    writer.add_page(page3)
+    writer.add_page(_make_pdf_page("Real content on page one."))
+    writer.add_page(pypdf.PageObject.create_blank_page(width=72, height=72))
+    writer.add_page(_make_pdf_page("Content on page three."))
 
     pdf_path = tmp_path / "with_blank.pdf"
     with open(pdf_path, "wb") as f:
@@ -50,8 +26,6 @@ def empty_page_pdf(tmp_path):
 
     pdf_dir = tmp_path / "papers_blank"
     pdf_dir.mkdir()
-    import shutil
-
     shutil.copy(pdf_path, pdf_dir / "with_blank.pdf")
     return pdf_dir
 

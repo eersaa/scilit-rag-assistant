@@ -3,33 +3,23 @@
 Verify end-to-end: PDFs → chunks → FAISS vectorstore with correct metadata.
 """
 
+import pypdf
 import pytest
 
 from indexer import build_vectorstore, extract_texts, split_chunks
+from tests.conftest import _make_pdf_page
 
 
 @pytest.fixture(scope="module")
 def indexed_store(tmp_path_factory):
     """Build a vectorstore once for all slow tests in this module."""
-    import shutil
-
-    from tests.conftest import _pdf_bytes_with_text
-
     tmp = tmp_path_factory.mktemp("indexer_acceptance")
     pdf_dir = tmp / "papers"
     pdf_dir.mkdir()
 
-    # Create test PDF with known content
-    import pypdf
-
     writer = pypdf.PdfWriter()
-    for text in [
-        "Page one about neural networks.",
-        "Page two about gradient descent.",
-    ]:
-        page = pypdf.PageObject.create_blank_page(width=72, height=72)
-        page.merge_page(pypdf.PdfReader(_pdf_bytes_with_text(text)).pages[0])
-        writer.add_page(page)
+    writer.add_page(_make_pdf_page("Page one about neural networks."))
+    writer.add_page(_make_pdf_page("Page two about gradient descent."))
 
     with open(pdf_dir / "test_paper.pdf", "wb") as f:
         writer.write(f)
@@ -87,9 +77,8 @@ def test_indexer_empty_directory_exits_gracefully(tmp_path, capsys):
     assert "no pdf" in captured.out.lower()
 
 
-def test_indexer_directory_with_non_pdf_files_ignores_them(pdf_dir, tmp_path):
+def test_indexer_directory_with_non_pdf_files_ignores_them(pdf_dir):
     """Non-PDF files in the directory are ignored."""
-    # Add a non-PDF file alongside the existing PDF
     (pdf_dir / "notes.txt").write_text("not a pdf")
     (pdf_dir / ".DS_Store").write_bytes(b"\x00\x00")
 
