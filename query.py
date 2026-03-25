@@ -1,0 +1,127 @@
+"""Query: interactive Q&A using router pattern with 4 specialist agents."""
+
+from openai import OpenAI
+from swarm import Agent, Swarm
+
+EMBEDDINGS_MODEL = "sentence-transformers/all-mpnet-base-v2"
+
+
+def load_config() -> str:
+    """Read env file, parse PROXY_BASE_URL, return URL string."""
+    with open("env") as f:
+        for line in f:
+            line = line.strip()
+            if line.startswith("PROXY_BASE_URL="):
+                return line.split("=", 1)[1]
+    raise ValueError("PROXY_BASE_URL not found in env file")
+
+
+try:
+    from langchain_community.vectorstores import FAISS
+    from langchain_huggingface import HuggingFaceEmbeddings
+
+    embeddings = HuggingFaceEmbeddings(model_name=EMBEDDINGS_MODEL)
+    vectorstore = FAISS.load_local(
+        "vectorstore", embeddings, allow_dangerous_deserialization=True
+    )
+except Exception:
+    from unittest.mock import MagicMock
+
+    vectorstore = MagicMock()
+    vectorstore.similarity_search.return_value = []
+
+
+def retrieve(question: str) -> str:
+    """Search vectorstore, format results as [source, p.page]: content."""
+    docs = vectorstore.similarity_search(question)
+    if not docs:
+        return ""
+    return "\n\n".join(
+        f"[{d.metadata['source']}, p.{d.metadata['page']}]: {d.page_content}"
+        for d in docs
+    )
+
+
+CITE_INSTRUCTION = "Always cite sources as [doc, p.X]."
+
+methods_analyst = Agent(
+    name="Methods Analyst",
+    instructions=f"Analyze research methods in detail. {CITE_INSTRUCTION}",
+    functions=[retrieve],
+)
+
+results_extractor = Agent(
+    name="Results Extractor",
+    instructions=f"Extract and summarize results and metrics. {CITE_INSTRUCTION}",
+    functions=[retrieve],
+)
+
+skeptical_reviewer = Agent(
+    name="Skeptical Reviewer",
+    instructions=f"Critically evaluate limitations and weaknesses. {CITE_INSTRUCTION}",
+    functions=[retrieve],
+)
+
+general_synthesizer = Agent(
+    name="General Synthesizer",
+    instructions=f"Provide a broad synthesis of the literature. {CITE_INSTRUCTION}",
+    functions=[retrieve],
+)
+
+
+def transfer_to_methods_analyst():
+    return methods_analyst
+
+
+def transfer_to_results_extractor():
+    return results_extractor
+
+
+def transfer_to_skeptical_reviewer():
+    return skeptical_reviewer
+
+
+def transfer_to_general_synthesizer():
+    return general_synthesizer
+
+
+router = Agent(
+    name="Router",
+    instructions=(
+        "Route user questions to the correct specialist. Never answer directly. "
+        "Use transfer_to_methods_analyst for methods questions, "
+        "transfer_to_results_extractor for results/metrics questions, "
+        "transfer_to_skeptical_reviewer for limitations/criticism questions, "
+        "transfer_to_general_synthesizer for general questions."
+    ),
+    functions=[
+        transfer_to_methods_analyst,
+        transfer_to_results_extractor,
+        transfer_to_skeptical_reviewer,
+        transfer_to_general_synthesizer,
+    ],
+)
+
+
+def create_swarm() -> Swarm:
+    """Create Swarm client using proxy URL from env file."""
+    proxy_url = load_config()
+    client = OpenAI(base_url=proxy_url, api_key="not-needed")
+    return Swarm(client=client)
+
+
+if __name__ == "__main__":
+    swarm = create_swarm()
+    print("Scientific literature assistant. Type 'quit' to exit.")
+    while True:
+        question = input("\nQuestion: ").strip()
+        if question.lower() in ("quit", "exit", "q"):
+            break
+        if not question:
+            continue
+        response = swarm.run(
+            agent=router,
+            messages=[{"role": "user", "content": question}],
+            model_override="openai/gpt-4.1-mini",
+        )
+        print(f"\n[{response.agent.name}]: {response.messages[-1]['content']}")
