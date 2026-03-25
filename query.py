@@ -16,6 +16,13 @@ def load_config() -> str:
     raise ValueError("PROXY_BASE_URL not found in env file")
 
 
+class _EmptyVectorstore:
+    """Null-object fallback when the FAISS index is not available."""
+
+    def similarity_search(self, _query):
+        return []
+
+
 try:
     from langchain_community.vectorstores import FAISS
     from langchain_huggingface import HuggingFaceEmbeddings
@@ -25,10 +32,7 @@ try:
         "vectorstore", embeddings, allow_dangerous_deserialization=True
     )
 except Exception:
-    from unittest.mock import MagicMock
-
-    vectorstore = MagicMock()
-    vectorstore.similarity_search.return_value = []
+    vectorstore = _EmptyVectorstore()
 
 
 def retrieve(question: str) -> str:
@@ -42,29 +46,41 @@ def retrieve(question: str) -> str:
     )
 
 
-CITE_INSTRUCTION = "Always cite sources as [doc, p.X]."
+CITE_INSTRUCTION = "Always cite sources as [doc, p.X] for every claim."
 
 methods_analyst = Agent(
     name="Methods Analyst",
-    instructions=f"Analyze research methods in detail. {CITE_INSTRUCTION}",
+    instructions=(
+        "You analyze research methodology: experimental design, datasets, "
+        f"models, training procedures, and evaluation protocols. {CITE_INSTRUCTION}"
+    ),
     functions=[retrieve],
 )
 
 results_extractor = Agent(
     name="Results Extractor",
-    instructions=f"Extract and summarize results and metrics. {CITE_INSTRUCTION}",
+    instructions=(
+        "You extract quantitative results: metrics, benchmarks, comparisons, "
+        f"and performance numbers from the literature. {CITE_INSTRUCTION}"
+    ),
     functions=[retrieve],
 )
 
 skeptical_reviewer = Agent(
     name="Skeptical Reviewer",
-    instructions=f"Critically evaluate limitations and weaknesses. {CITE_INSTRUCTION}",
+    instructions=(
+        "You critically evaluate papers: identify limitations, threats to validity, "
+        f"missing baselines, and potential biases. {CITE_INSTRUCTION}"
+    ),
     functions=[retrieve],
 )
 
 general_synthesizer = Agent(
     name="General Synthesizer",
-    instructions=f"Provide a broad synthesis of the literature. {CITE_INSTRUCTION}",
+    instructions=(
+        "You provide broad overviews and synthesis across the literature, "
+        f"summarizing key themes and contributions. {CITE_INSTRUCTION}"
+    ),
     functions=[retrieve],
 )
 
@@ -88,11 +104,11 @@ def transfer_to_general_synthesizer():
 router = Agent(
     name="Router",
     instructions=(
-        "Route user questions to the correct specialist. Never answer directly. "
-        "Use transfer_to_methods_analyst for methods questions, "
-        "transfer_to_results_extractor for results/metrics questions, "
-        "transfer_to_skeptical_reviewer for limitations/criticism questions, "
-        "transfer_to_general_synthesizer for general questions."
+        "Route every question to a specialist — never answer directly. "
+        "transfer_to_methods_analyst: design, datasets, training, evaluation protocols. "
+        "transfer_to_results_extractor: scores, metrics, benchmarks, comparisons. "
+        "transfer_to_skeptical_reviewer: limitations, weaknesses, biases, validity. "
+        "transfer_to_general_synthesizer: everything else."
     ),
     functions=[
         transfer_to_methods_analyst,

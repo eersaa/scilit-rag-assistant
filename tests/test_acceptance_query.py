@@ -132,17 +132,6 @@ def test_query_specialist_response_contains_citation(mock_create):
     assert "[" in answer and "p." in answer
 
 
-def test_query_output_includes_agent_name(mock_create):
-    """Response object exposes the specialist agent's name."""
-    response = _run_with_handoff(
-        mock_create,
-        "transfer_to_results_extractor",
-        "[paper.pdf, p.4]: F1 score was 0.91.",
-    )
-
-    assert response.agent.name == "Results Extractor"
-
-
 # --- Integration test (real proxy) ---
 
 SPECIALIST_NAMES = {

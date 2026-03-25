@@ -1,12 +1,9 @@
 """Unit tests for query module.
 
 Tests load_config, retrieve, handoff functions, and agent wiring.
-query.py does not exist yet — all tests should fail with ImportError.
 """
 
 from unittest.mock import MagicMock, mock_open, patch
-
-import pytest
 
 
 # --- load_config ---
@@ -102,5 +99,10 @@ def test_specialist_agents_have_retrieve_function():
         retrieve,
     )
 
-    for agent in [methods_analyst, results_extractor, skeptical_reviewer, general_synthesizer]:
+    for agent in [
+        methods_analyst,
+        results_extractor,
+        skeptical_reviewer,
+        general_synthesizer,
+    ]:
         assert retrieve in agent.functions, f"{agent.name} missing retrieve function"
