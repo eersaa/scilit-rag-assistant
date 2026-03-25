@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git init:*)",
+      "Read(//home/vagrant/.claude/plans/**)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(./run_tests.sh:*)",
+      "Bash(docker run *)",
+      "Bash(xargs cat:*)"
+    ]
+  },
+  "hooks": {
+    "Notification": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "for pty in /dev/pts/[0-9]*; do printf '\\a' > \"$pty\" 2>/dev/null; done"
+          }
+        ]
+      }
+    ]
+  }
+}
