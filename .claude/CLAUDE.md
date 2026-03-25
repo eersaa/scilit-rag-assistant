@@ -1,5 +1,30 @@
 # Scientific literature RAG assistant
 
+## Project Overview
+
+RAG-enabled scientific literature assistant. Two main scripts:
+- `indexer.py` — processes PDFs → text chunks → embeddings → FAISS vector store
+- `query.py` — interactive Q&A using router pattern with 4 specialist agents
+
+## Architecture
+
+```
+PDFs → indexer.py → [pypdf extract → LangChain split → sentence-transformers embed → FAISS store]
+
+User question → query.py → Router Agent → {Methods Analyst | Results Extractor | Skeptical Reviewer | General Synthesizer}
+                                ↕                              ↕
+                          gpt-4.1-mini (via proxy)       FAISS retrieval
+```
+
+- Router + 4 specialist agents implemented via OpenAI Swarm (preferred) or LangChain
+- Each agent cites document name and page number
+- LLM calls go through proxy API (URL in `env` file, never commit)
+- Embeddings model: `sentence-transformers/all-mpnet-base-v2`
+
+## Proxy API
+
+All LLM requests go through a proxy to OpenRouter. See `proxy-test.py` for usage example.
+
 ## **Important** Development Workflow
 
 Update `Tasklist.md` for Todo items, done task history and future improvements. 
@@ -29,7 +54,9 @@ When you are creating a plan, implementing or fixing issue always use following 
 
 Read `.claude/rules/testing.md`
 
-## Environment
+## Key Dependencies
+
+pypdf, langchain, sentence-transformers, faiss-cpu, openai-swarm, requests
 
 ## Python
 
