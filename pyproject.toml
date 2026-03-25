@@ -1,0 +1,25 @@
+[project]
+name = "scilit-rag-assistant"
+version = "0.1.0"
+description = "RAG-enabled scientific literature assistant"
+requires-python = ">=3.13"
+dependencies = [
+    "pypdf",
+    "langchain",
+    "langchain-community",
+    "langchain-huggingface",
+    "sentence-transformers",
+    "faiss-cpu",
+    "openai",
+    "openai-swarm",
+    "requests",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "reportlab>=4.4.10",
+]
+
+[tool.pytest.ini_options]
+markers = ["slow: tests that download/run embedding models"]
