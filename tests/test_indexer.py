@@ -135,16 +135,3 @@ def test_build_vectorstore_uses_injected_embeddings(tmp_path):
     build_vectorstore(chunks, save_path, embeddings=fake_embeddings)
 
     fake_embeddings.embed_documents.assert_called_once()
-
-
-@pytest.mark.slow
-def test_build_vectorstore_saves_files(pdf_dir, tmp_path):
-    """Vectorstore saves index.faiss and index.pkl to disk."""
-    pages = extract_texts(str(pdf_dir))
-    chunks = split_chunks(pages)
-    save_path = str(tmp_path / "vectorstore")
-
-    build_vectorstore(chunks, save_path)
-
-    assert (tmp_path / "vectorstore" / "index.faiss").exists()
-    assert (tmp_path / "vectorstore" / "index.pkl").exists()

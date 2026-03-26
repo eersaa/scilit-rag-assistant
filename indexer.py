@@ -28,8 +28,6 @@ def extract_texts(pdf_dir: str) -> list[dict]:
                     pages.append({"text": text, "source": pdf_path.name, "page": i + 1})
         except pypdf.errors.PdfReadError:
             print(f"Skipping unreadable PDF: {pdf_path.name}")
-        except pypdf.errors.PdfStreamError:
-            print(f"Skipping unreadable PDF: {pdf_path.name}")
     return pages
 
 

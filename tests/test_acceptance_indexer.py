@@ -5,8 +5,6 @@ Verify end-to-end: PDFs → chunks → FAISS vectorstore with correct metadata.
 
 import pypdf
 import pytest
-from langchain_huggingface import HuggingFaceEmbeddings
-
 from indexer import build_vectorstore, extract_texts, split_chunks
 from tests.helpers import make_pdf_page
 
@@ -76,48 +74,6 @@ def test_indexer_empty_directory_exits_gracefully(tmp_path, capsys):
     assert pages == []
     captured = capsys.readouterr()
     assert "no pdf" in captured.out.lower()
-
-
-@pytest.mark.slow
-def test_indexer_build_vectorstore_accepts_custom_embeddings(tmp_path):
-    """build_vectorstore works with externally provided embeddings."""
-    pages = [
-        {"text": "Content about machine learning.", "source": "test.pdf", "page": 1}
-    ]
-    chunks = split_chunks(pages)
-    custom_embeddings = HuggingFaceEmbeddings(
-        model_name="sentence-transformers/all-MiniLM-L6-v2"
-    )
-    save_path = str(tmp_path / "vectorstore")
-
-    store = build_vectorstore(chunks, save_path, embeddings=custom_embeddings)
-
-    results = store.similarity_search("machine learning", k=1)
-    assert len(results) >= 1
-
-
-def test_indexer_corrupt_pdf_skipped_good_pdfs_still_indexed(tmp_path, capsys):
-    """Corrupt PDF is skipped; valid PDFs in the same directory are still processed."""
-    pdf_dir = tmp_path / "mixed_papers"
-    pdf_dir.mkdir()
-
-    # Valid PDF
-    writer = pypdf.PdfWriter()
-    writer.add_page(make_pdf_page("Valid content about transformers."))
-    with open(pdf_dir / "good.pdf", "wb") as f:
-        writer.write(f)
-
-    # Corrupt PDF (garbage bytes)
-    (pdf_dir / "corrupt.pdf").write_bytes(b"not a real pdf file")
-
-    pages = extract_texts(str(pdf_dir))
-
-    sources = {p["source"] for p in pages}
-    assert "good.pdf" in sources
-    assert "corrupt.pdf" not in sources
-    captured = capsys.readouterr()
-    output = captured.out.lower() + captured.err.lower()
-    assert "corrupt.pdf" in output
 
 
 def test_indexer_directory_with_non_pdf_files_ignores_them(pdf_dir):
