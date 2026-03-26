@@ -22,10 +22,15 @@ def extract_texts(pdf_dir: str) -> list[dict]:
     for pdf_path in pdf_files:
         try:
             reader = pypdf.PdfReader(str(pdf_path))
+            title = (
+                reader.metadata
+                and reader.metadata.title
+                and reader.metadata.title.strip()
+            ) or pdf_path.name
             for i, page in enumerate(reader.pages):
                 text = page.extract_text() or ""
                 if text.strip():
-                    pages.append({"text": text, "source": pdf_path.name, "page": i + 1})
+                    pages.append({"text": text, "source": pdf_path.name, "page": i + 1, "title": title})
         except pypdf.errors.PdfReadError:
             print(f"Skipping unreadable PDF: {pdf_path.name}")
     return pages
@@ -42,7 +47,7 @@ def split_chunks(
     for page in pages:
         docs = splitter.create_documents(
             [page["text"]],
-            metadatas=[{"source": page["source"], "page": page["page"]}],
+            metadatas=[{"source": page["source"], "title": page.get("title", page["source"]), "page": page["page"]}],
         )
         chunks.extend(docs)
     return chunks

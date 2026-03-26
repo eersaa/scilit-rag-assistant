@@ -52,7 +52,7 @@ def retrieve(question: str) -> str:
     if not docs:
         return ""
     return "\n\n".join(
-        f"[{d.metadata['source']}, p.{d.metadata['page']}]: {d.page_content}"
+        f"[{d.metadata.get('title', d.metadata['source'])}, p.{d.metadata['page']}]: {d.page_content}"
         for d in docs
     )
 
