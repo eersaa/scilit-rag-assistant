@@ -14,8 +14,6 @@
 
 ### Todo
 
-- Is there some configuration needed on the OpenAI swarm system?
-- Add test for `load_config` when `PROXY_BASE_URL=""` (empty string edge case)
 
 ### Done
 
@@ -26,6 +24,3 @@
 - ~~Warn LLM agents when vectorstore is empty~~ (`retrieve()` returns warning string via `isinstance` check)
 
 ### Future improvements
-
-- Defer vectorstore loading (lazy/factory) to avoid import-time side effects
-- Dependency-inject vectorstore into `retrieve()` for cleaner testing
