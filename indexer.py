@@ -12,7 +12,7 @@ EMBEDDINGS_MODEL = "sentence-transformers/all-mpnet-base-v2"
 
 
 def extract_texts(pdf_dir: str) -> list[dict]:
-    """Read all PDFs in pdf_dir. Return list of {text, source, page} per non-empty page."""
+    """Read all PDFs in pdf_dir. Return list of {text, source, page, title} per non-empty page."""
     pdf_files = sorted(Path(pdf_dir).glob("*.pdf"))
     if not pdf_files:
         print("No PDF files found.")
@@ -30,7 +30,14 @@ def extract_texts(pdf_dir: str) -> list[dict]:
             for i, page in enumerate(reader.pages):
                 text = page.extract_text() or ""
                 if text.strip():
-                    pages.append({"text": text, "source": pdf_path.name, "page": i + 1, "title": title})
+                    pages.append(
+                        {
+                            "text": text,
+                            "source": pdf_path.name,
+                            "page": i + 1,
+                            "title": title,
+                        }
+                    )
         except pypdf.errors.PdfReadError:
             print(f"Skipping unreadable PDF: {pdf_path.name}")
     return pages
@@ -47,7 +54,13 @@ def split_chunks(
     for page in pages:
         docs = splitter.create_documents(
             [page["text"]],
-            metadatas=[{"source": page["source"], "title": page.get("title", page["source"]), "page": page["page"]}],
+            metadatas=[
+                {
+                    "source": page["source"],
+                    "title": page.get("title", page["source"]),
+                    "page": page["page"],
+                }
+            ],
         )
         chunks.extend(docs)
     return chunks

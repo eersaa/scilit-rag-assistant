@@ -25,7 +25,9 @@ class _EmptyVectorstore:
         return []
 
 
-_NO_INDEX_WARNING = "Warning: No FAISS index found; retrieve() will return no documents."
+_NO_INDEX_WARNING = (
+    "Warning: No FAISS index found; retrieve() will return no documents."
+)
 
 try:
     from langchain_community.vectorstores import FAISS
@@ -45,7 +47,7 @@ except ImportError:
 
 
 def retrieve(question: str) -> str:
-    """Search vectorstore, format results as [source, p.page]: content."""
+    """Search vectorstore, format results as [title, p.page]: content."""
     if isinstance(vectorstore, _EmptyVectorstore):
         return "[No indexed documents available — cannot provide cited sources.]"
     docs = vectorstore.similarity_search(question)
