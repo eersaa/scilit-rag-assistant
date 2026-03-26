@@ -132,6 +132,40 @@ def test_query_specialist_response_contains_citation(mock_create):
     assert "[" in answer and "p." in answer
 
 
+# --- Vectorstore error handling ---
+
+
+def test_vectorstore_loading_propagates_unexpected_errors():
+    """Unexpected errors during vectorstore loading propagate instead of being silently caught."""
+    import importlib
+    import query
+
+    try:
+        with patch(
+            "langchain_huggingface.HuggingFaceEmbeddings",
+            side_effect=RuntimeError("GPU out of memory"),
+        ):
+            with pytest.raises(RuntimeError, match="GPU out of memory"):
+                importlib.reload(query)
+    finally:
+        importlib.reload(query)
+
+
+# --- load_config error handling ---
+
+
+def test_load_config_raises_when_proxy_url_missing(tmp_path, monkeypatch):
+    """load_config raises ValueError when env file exists but lacks PROXY_BASE_URL."""
+    env_file = tmp_path / "env"
+    env_file.write_text("OTHER_KEY=some_value\n")
+    monkeypatch.chdir(tmp_path)
+
+    from query import load_config
+
+    with pytest.raises(ValueError, match="PROXY_BASE_URL"):
+        load_config()
+
+
 # --- Integration test (real proxy) ---
 
 SPECIALIST_NAMES = {
