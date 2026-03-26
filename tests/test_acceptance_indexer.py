@@ -81,9 +81,13 @@ def test_indexer_empty_directory_exits_gracefully(tmp_path, capsys):
 @pytest.mark.slow
 def test_indexer_build_vectorstore_accepts_custom_embeddings(tmp_path):
     """build_vectorstore works with externally provided embeddings."""
-    pages = [{"text": "Content about machine learning.", "source": "test.pdf", "page": 1}]
+    pages = [
+        {"text": "Content about machine learning.", "source": "test.pdf", "page": 1}
+    ]
     chunks = split_chunks(pages)
-    custom_embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
+    custom_embeddings = HuggingFaceEmbeddings(
+        model_name="sentence-transformers/all-MiniLM-L6-v2"
+    )
     save_path = str(tmp_path / "vectorstore")
 
     store = build_vectorstore(chunks, save_path, embeddings=custom_embeddings)

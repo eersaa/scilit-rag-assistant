@@ -3,10 +3,11 @@
 Tests extract_texts, split_chunks, and build_vectorstore individually.
 """
 
-import shutil
+from unittest.mock import MagicMock
 
 import pypdf
 import pytest
+from langchain_core.documents import Document
 
 from indexer import build_vectorstore, extract_texts, split_chunks
 from tests.helpers import make_pdf_page
@@ -14,19 +15,18 @@ from tests.helpers import make_pdf_page
 
 @pytest.fixture
 def empty_page_pdf(tmp_path):
-    """Create a PDF where the second page has no text content."""
+    """PDF directory with a 3-page PDF where the middle page has no text."""
+    pdf_dir = tmp_path / "papers_blank"
+    pdf_dir.mkdir()
+
     writer = pypdf.PdfWriter()
     writer.add_page(make_pdf_page("Real content on page one."))
     writer.add_page(pypdf.PageObject.create_blank_page(width=72, height=72))
     writer.add_page(make_pdf_page("Content on page three."))
 
-    pdf_path = tmp_path / "with_blank.pdf"
-    with open(pdf_path, "wb") as f:
+    with open(pdf_dir / "with_blank.pdf", "wb") as f:
         writer.write(f)
 
-    pdf_dir = tmp_path / "papers_blank"
-    pdf_dir.mkdir()
-    shutil.copy(pdf_path, pdf_dir / "with_blank.pdf")
     return pdf_dir
 
 
@@ -106,7 +106,11 @@ def test_split_chunks_preserves_metadata():
 def test_split_chunks_respects_chunk_size():
     """No chunk exceeds the specified chunk_size."""
     pages = [
-        {"text": "Content about neural networks and deep learning.", "source": "paper.pdf", "page": 1},
+        {
+            "text": "Content about neural networks and deep learning.",
+            "source": "paper.pdf",
+            "page": 1,
+        },
     ]
     chunk_size = 20
     chunks = split_chunks(pages, chunk_size=chunk_size)
@@ -120,14 +124,12 @@ def test_split_chunks_respects_chunk_size():
 
 def test_build_vectorstore_uses_injected_embeddings(tmp_path):
     """Injected embeddings are used instead of the default model."""
-    from unittest.mock import MagicMock
-
-    from langchain_core.documents import Document
-
     fake_embeddings = MagicMock()
     fake_embeddings.embed_documents.return_value = [[0.1, 0.2, 0.3]]
 
-    chunks = [Document(page_content="test content", metadata={"source": "t.pdf", "page": 1})]
+    chunks = [
+        Document(page_content="test content", metadata={"source": "t.pdf", "page": 1})
+    ]
     save_path = str(tmp_path / "vectorstore")
 
     build_vectorstore(chunks, save_path, embeddings=fake_embeddings)

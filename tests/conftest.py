@@ -1,3 +1,5 @@
+"""Shared pytest fixtures for indexer tests."""
+
 import shutil
 
 import pypdf
