@@ -25,6 +25,8 @@ class _EmptyVectorstore:
         return []
 
 
+_NO_INDEX_WARNING = "Warning: No FAISS index found; retrieve() will return no documents."
+
 try:
     from langchain_community.vectorstores import FAISS
     from langchain_huggingface import HuggingFaceEmbeddings
@@ -35,10 +37,10 @@ try:
             "vectorstore", embeddings, allow_dangerous_deserialization=True
         )
     else:
-        print("Warning: No FAISS index found; retrieve() will return no documents.")
+        print(_NO_INDEX_WARNING)
         vectorstore = _EmptyVectorstore()
 except ImportError:
-    print("Warning: No FAISS index found; retrieve() will return no documents.")
+    print(_NO_INDEX_WARNING)
     vectorstore = _EmptyVectorstore()
 
 
