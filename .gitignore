@@ -2,3 +2,7 @@
 proxy-test.py
 
 .claude/plans/
+
+papers/
+
+__pycache__/
