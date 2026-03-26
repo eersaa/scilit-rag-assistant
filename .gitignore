@@ -1,5 +1,6 @@
 .env
 proxy-test.py
+vectorstore/
 
 .claude/plans/
 

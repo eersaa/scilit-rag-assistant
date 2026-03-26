@@ -12,26 +12,6 @@ First, go to the literature Excel: https://docs.google.com/spreadsheets/d/1D5OBP
 Download three papers of your choice into a local folder.
 Come up with three questions for each paper, ideally relating to methods, results, and limitations.
 
-## Questions for papers
-
-On the Theoretical Limitations of Embeddingbased Retrieval
-
-- What are the recommended ways of using vector embeddings for best performance?
-- What kind of datasets they used for embeddings?
-- What aspects of the topic needs more research?
-
-Agent Design Patterns for Assistance Systems in various Domains – a Survey
-
-- What are the best practices building an agent assistant system and what are things that should be avoided?
-- What kind of agent systems were identified in the research?
-- Is there uncertaintity in the results?
-
-Attention Is All You Need
-
-- What was the most significant finding that enabled new transformer models?
-- What methods were used for finding this attention mechanism?
-- What are the known limitations?
-
 Then implement two scripts: indexer.py and query.py
 
 ## indexer.py
