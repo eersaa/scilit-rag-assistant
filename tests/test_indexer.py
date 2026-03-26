@@ -109,6 +109,23 @@ def test_extract_texts_falls_back_to_filename_when_title_missing(pdf_dir):
         assert p["title"] == "test_paper.pdf"
 
 
+def test_extract_texts_falls_back_to_filename_when_title_empty(tmp_path):
+    """extract_texts uses filename when PDF title is whitespace-only."""
+    pdf_dir = tmp_path / "papers"
+    pdf_dir.mkdir()
+
+    writer = pypdf.PdfWriter()
+    writer.add_page(make_pdf_page("Some content."))
+    writer.add_metadata({"/Title": "   "})
+
+    with open(pdf_dir / "blank_title.pdf", "wb") as f:
+        writer.write(f)
+
+    pages = extract_texts(str(pdf_dir))
+
+    assert pages[0]["title"] == "blank_title.pdf"
+
+
 # --- split_chunks ---
 
 
@@ -126,6 +143,26 @@ def test_split_chunks_preserves_metadata():
         assert "page" in chunk.metadata
         assert chunk.metadata["source"] == "paper.pdf"
         assert chunk.metadata["page"] >= 1
+
+
+def test_split_chunks_preserves_title_metadata():
+    """Output Documents carry title in metadata when present in input."""
+    pages = [
+        {"text": "Content about neural networks.", "source": "paper.pdf", "title": "My Paper", "page": 1},
+    ]
+    chunks = split_chunks(pages)
+
+    assert chunks[0].metadata["title"] == "My Paper"
+
+
+def test_split_chunks_falls_back_to_source_when_title_missing():
+    """Output Documents use source as title when input has no title key."""
+    pages = [
+        {"text": "Content about neural networks.", "source": "paper.pdf", "page": 1},
+    ]
+    chunks = split_chunks(pages)
+
+    assert chunks[0].metadata["title"] == "paper.pdf"
 
 
 def test_split_chunks_respects_chunk_size():
