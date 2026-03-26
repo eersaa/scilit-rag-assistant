@@ -57,11 +57,13 @@ def retrieve(question: str) -> str:
     )
 
 
-CITE_INSTRUCTION = "Always cite sources as [doc, p.X] for every claim."
+CITE_INSTRUCTION = "Always cite sources as [document-title, p.X] for every claim."
+GENERAL_INSTRUCTION = "Keep answers concise and focused on the question."
 
 methods_analyst = Agent(
     name="Methods Analyst",
     instructions=(
+        f"{GENERAL_INSTRUCTION} "
         "You analyze research methodology: experimental design, datasets, "
         f"models, training procedures, and evaluation protocols. {CITE_INSTRUCTION}"
     ),
@@ -71,8 +73,10 @@ methods_analyst = Agent(
 results_extractor = Agent(
     name="Results Extractor",
     instructions=(
-        "You extract quantitative results: metrics, benchmarks, comparisons, "
-        f"and performance numbers from the literature. {CITE_INSTRUCTION}"
+        f"{GENERAL_INSTRUCTION} "
+        "You extract and summarize key results from papers: findings, outcomes, "
+        "conclusions, performance metrics, benchmarks, and comparative analyses. "
+        f"{CITE_INSTRUCTION}"
     ),
     functions=[retrieve],
 )
@@ -80,6 +84,7 @@ results_extractor = Agent(
 skeptical_reviewer = Agent(
     name="Skeptical Reviewer",
     instructions=(
+        f"{GENERAL_INSTRUCTION} "
         "You critically evaluate papers: identify limitations, threats to validity, "
         f"missing baselines, and potential biases. {CITE_INSTRUCTION}"
     ),
@@ -89,6 +94,7 @@ skeptical_reviewer = Agent(
 general_synthesizer = Agent(
     name="General Synthesizer",
     instructions=(
+        f"{GENERAL_INSTRUCTION} "
         "You provide broad overviews and synthesis across the literature, "
         f"summarizing key themes and contributions. {CITE_INSTRUCTION}"
     ),
