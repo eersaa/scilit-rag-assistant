@@ -61,6 +61,29 @@ def test_extract_texts_skips_empty_pages(empty_page_pdf):
     assert len(pages) == 2
 
 
+def test_extract_texts_skips_corrupt_pdf_prints_warning(tmp_path, capsys):
+    """Corrupt PDF is skipped with a printed warning; valid PDFs still processed."""
+    pdf_dir = tmp_path / "papers"
+    pdf_dir.mkdir()
+
+    # Valid PDF
+    writer = pypdf.PdfWriter()
+    writer.add_page(make_pdf_page("Valid content."))
+    with open(pdf_dir / "good.pdf", "wb") as f:
+        writer.write(f)
+
+    # Corrupt file with .pdf extension
+    (pdf_dir / "bad.pdf").write_bytes(b"not a pdf")
+
+    pages = extract_texts(str(pdf_dir))
+
+    assert len(pages) == 1
+    assert pages[0]["source"] == "good.pdf"
+    captured = capsys.readouterr()
+    output = captured.out.lower() + captured.err.lower()
+    assert "bad.pdf" in output
+
+
 # --- split_chunks ---
 
 
@@ -93,6 +116,23 @@ def test_split_chunks_respects_chunk_size():
 
 
 # --- build_vectorstore ---
+
+
+def test_build_vectorstore_uses_injected_embeddings(tmp_path):
+    """Injected embeddings are used instead of the default model."""
+    from unittest.mock import MagicMock
+
+    from langchain_core.documents import Document
+
+    fake_embeddings = MagicMock()
+    fake_embeddings.embed_documents.return_value = [[0.1, 0.2, 0.3]]
+
+    chunks = [Document(page_content="test content", metadata={"source": "t.pdf", "page": 1})]
+    save_path = str(tmp_path / "vectorstore")
+
+    build_vectorstore(chunks, save_path, embeddings=fake_embeddings)
+
+    fake_embeddings.embed_documents.assert_called_once()
 
 
 @pytest.mark.slow

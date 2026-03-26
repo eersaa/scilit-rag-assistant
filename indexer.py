@@ -20,11 +20,16 @@ def extract_texts(pdf_dir: str) -> list[dict]:
 
     pages = []
     for pdf_path in pdf_files:
-        reader = pypdf.PdfReader(str(pdf_path))
-        for i, page in enumerate(reader.pages):
-            text = page.extract_text() or ""
-            if text.strip():
-                pages.append({"text": text, "source": pdf_path.name, "page": i + 1})
+        try:
+            reader = pypdf.PdfReader(str(pdf_path))
+            for i, page in enumerate(reader.pages):
+                text = page.extract_text() or ""
+                if text.strip():
+                    pages.append({"text": text, "source": pdf_path.name, "page": i + 1})
+        except pypdf.errors.PdfReadError:
+            print(f"Skipping unreadable PDF: {pdf_path.name}")
+        except pypdf.errors.PdfStreamError:
+            print(f"Skipping unreadable PDF: {pdf_path.name}")
     return pages
 
 
@@ -45,9 +50,10 @@ def split_chunks(
     return chunks
 
 
-def build_vectorstore(chunks: list[Document], save_path: str) -> FAISS:
+def build_vectorstore(chunks: list[Document], save_path: str, embeddings=None) -> FAISS:
     """Embed chunks with sentence-transformers and save FAISS index to disk."""
-    embeddings = HuggingFaceEmbeddings(model_name=EMBEDDINGS_MODEL)
+    if embeddings is None:
+        embeddings = HuggingFaceEmbeddings(model_name=EMBEDDINGS_MODEL)
     store = FAISS.from_documents(chunks, embeddings)
     store.save_local(save_path)
     return store
