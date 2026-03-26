@@ -24,14 +24,19 @@ class _EmptyVectorstore:
 
 
 try:
+    import os
+
     from langchain_community.vectorstores import FAISS
     from langchain_huggingface import HuggingFaceEmbeddings
 
     embeddings = HuggingFaceEmbeddings(model_name=EMBEDDINGS_MODEL)
-    vectorstore = FAISS.load_local(
-        "vectorstore", embeddings, allow_dangerous_deserialization=True
-    )
-except Exception:
+    if os.path.exists("vectorstore/index.faiss"):
+        vectorstore = FAISS.load_local(
+            "vectorstore", embeddings, allow_dangerous_deserialization=True
+        )
+    else:
+        vectorstore = _EmptyVectorstore()
+except ImportError:
     vectorstore = _EmptyVectorstore()
 
 
