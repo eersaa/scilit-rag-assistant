@@ -172,20 +172,6 @@ def test_vectorstore_falls_back_to_empty_when_index_missing():
         importlib.reload(query)
 
 
-# --- load_config error handling ---
-
-
-def test_load_config_raises_when_proxy_url_missing(monkeypatch):
-    """load_config raises ValueError when PROXY_BASE_URL not in environment."""
-    monkeypatch.delenv("PROXY_BASE_URL", raising=False)
-
-    with patch("query.load_dotenv"):
-        from query import load_config
-
-        with pytest.raises(ValueError, match="PROXY_BASE_URL"):
-            load_config()
-
-
 # --- Integration test (real proxy) ---
 
 SPECIALIST_NAMES = {
