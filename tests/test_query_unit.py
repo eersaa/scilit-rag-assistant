@@ -3,6 +3,7 @@
 Tests load_config, retrieve, handoff functions, and agent wiring.
 """
 
+import pytest
 from unittest.mock import MagicMock, mock_open, patch
 
 
@@ -19,6 +20,17 @@ def test_load_config_reads_proxy_url_from_env_file():
         url = load_config()
 
     assert url == "https://example.com/v1"
+
+
+def test_load_config_raises_valueerror_when_proxy_url_missing():
+    """load_config raises ValueError when env file has no PROXY_BASE_URL line."""
+    fake_env = "OTHER_KEY=some_value\n"
+
+    with patch("builtins.open", mock_open(read_data=fake_env)):
+        from query import load_config
+
+        with pytest.raises(ValueError, match="PROXY_BASE_URL"):
+            load_config()
 
 
 # --- retrieve ---
