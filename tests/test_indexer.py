@@ -84,6 +84,31 @@ def test_extract_texts_skips_corrupt_pdf_prints_warning(tmp_path, capsys):
     assert "bad.pdf" in output
 
 
+def test_extract_texts_includes_title_from_pdf_metadata(tmp_path):
+    """extract_texts reads PDF document title from metadata."""
+    pdf_dir = tmp_path / "papers"
+    pdf_dir.mkdir()
+
+    writer = pypdf.PdfWriter()
+    writer.add_page(make_pdf_page("Content about neural networks."))
+    writer.add_metadata({"/Title": "Neural Networks and Gradient Descent"})
+
+    with open(pdf_dir / "test_paper.pdf", "wb") as f:
+        writer.write(f)
+
+    pages = extract_texts(str(pdf_dir))
+
+    assert pages[0]["title"] == "Neural Networks and Gradient Descent"
+
+
+def test_extract_texts_falls_back_to_filename_when_title_missing(pdf_dir):
+    """extract_texts uses filename as title when PDF has no title metadata."""
+    pages = extract_texts(str(pdf_dir))
+
+    for p in pages:
+        assert p["title"] == "test_paper.pdf"
+
+
 # --- split_chunks ---
 
 

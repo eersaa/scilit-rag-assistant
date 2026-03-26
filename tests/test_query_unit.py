@@ -77,6 +77,26 @@ def test_retrieve_returns_warning_when_vectorstore_empty():
     assert "no indexed documents" in result.lower()
 
 
+def test_retrieve_formats_citation_with_title_when_available():
+    """retrieve uses document title (not filename) in citation when title is available."""
+    doc = MagicMock()
+    doc.metadata = {
+        "source": "2024_smith.pdf",
+        "title": "Attention Is All You Need",
+        "page": 3,
+    }
+    doc.page_content = "Multi-head attention mechanism."
+
+    with patch("query.vectorstore") as mock_vs:
+        mock_vs.similarity_search.return_value = [doc]
+        from query import retrieve
+
+        result = retrieve("how does attention work?")
+
+    assert "[Attention Is All You Need, p.3]" in result
+    assert "2024_smith.pdf" not in result
+
+
 # --- handoff functions ---
 
 
