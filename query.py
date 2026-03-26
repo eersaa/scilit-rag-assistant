@@ -1,5 +1,7 @@
 """Query: interactive Q&A using router pattern with 4 specialist agents."""
 
+import os
+
 from openai import OpenAI
 from swarm import Agent, Swarm
 
@@ -24,8 +26,6 @@ class _EmptyVectorstore:
 
 
 try:
-    import os
-
     from langchain_community.vectorstores import FAISS
     from langchain_huggingface import HuggingFaceEmbeddings
 
