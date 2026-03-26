@@ -4,29 +4,27 @@ Tests load_config, retrieve, handoff functions, and agent wiring.
 """
 
 import pytest
-from unittest.mock import MagicMock, mock_open, patch
+from unittest.mock import MagicMock, patch
 
 
 # --- load_config ---
 
 
-def test_load_config_reads_proxy_url_from_env_file():
-    """load_config parses PROXY_BASE_URL from the env file and returns the URL string."""
-    fake_env = "PROXY_BASE_URL=https://example.com/v1\n"
+def test_load_config_reads_proxy_url_from_env(monkeypatch):
+    """load_config returns PROXY_BASE_URL from environment."""
+    monkeypatch.setenv("PROXY_BASE_URL", "https://example.com/v1")
 
-    with patch("builtins.open", mock_open(read_data=fake_env)):
+    with patch("query.load_dotenv"):
         from query import load_config
 
-        url = load_config()
-
-    assert url == "https://example.com/v1"
+        assert load_config() == "https://example.com/v1"
 
 
-def test_load_config_raises_valueerror_when_proxy_url_missing():
-    """load_config raises ValueError when env file has no PROXY_BASE_URL line."""
-    fake_env = "OTHER_KEY=some_value\n"
+def test_load_config_raises_valueerror_when_proxy_url_missing(monkeypatch):
+    """load_config raises ValueError when PROXY_BASE_URL not set."""
+    monkeypatch.delenv("PROXY_BASE_URL", raising=False)
 
-    with patch("builtins.open", mock_open(read_data=fake_env)):
+    with patch("query.load_dotenv"):
         from query import load_config
 
         with pytest.raises(ValueError, match="PROXY_BASE_URL"):
@@ -67,6 +65,16 @@ def test_retrieve_returns_empty_string_when_no_results():
         result = retrieve("obscure question with no matches")
 
     assert result == ""
+
+
+def test_retrieve_returns_warning_when_vectorstore_empty():
+    """retrieve returns warning string when vectorstore is _EmptyVectorstore."""
+    from query import _EmptyVectorstore, retrieve
+
+    with patch("query.vectorstore", _EmptyVectorstore()):
+        result = retrieve("any question")
+
+    assert "no indexed documents" in result.lower()
 
 
 # --- handoff functions ---
