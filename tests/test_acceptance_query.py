@@ -151,19 +151,39 @@ def test_vectorstore_loading_propagates_unexpected_errors():
         importlib.reload(query)
 
 
+def test_vectorstore_falls_back_to_empty_when_index_missing():
+    """When imports succeed but FAISS index file is absent, vectorstore is _EmptyVectorstore."""
+    import importlib
+    import os
+    import query
+
+    original_exists = os.path.exists
+
+    def fake_exists(path):
+        if path == "vectorstore/index.faiss":
+            return False
+        return original_exists(path)
+
+    try:
+        with patch("query.os.path.exists", side_effect=fake_exists):
+            importlib.reload(query)
+            assert query.vectorstore.similarity_search("anything") == []
+    finally:
+        importlib.reload(query)
+
+
 # --- load_config error handling ---
 
 
-def test_load_config_raises_when_proxy_url_missing(tmp_path, monkeypatch):
-    """load_config raises ValueError when env file exists but lacks PROXY_BASE_URL."""
-    env_file = tmp_path / "env"
-    env_file.write_text("OTHER_KEY=some_value\n")
-    monkeypatch.chdir(tmp_path)
+def test_load_config_raises_when_proxy_url_missing(monkeypatch):
+    """load_config raises ValueError when PROXY_BASE_URL not in environment."""
+    monkeypatch.delenv("PROXY_BASE_URL", raising=False)
 
-    from query import load_config
+    with patch("query.load_dotenv"):
+        from query import load_config
 
-    with pytest.raises(ValueError, match="PROXY_BASE_URL"):
-        load_config()
+        with pytest.raises(ValueError, match="PROXY_BASE_URL"):
+            load_config()
 
 
 # --- Integration test (real proxy) ---
