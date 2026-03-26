@@ -2,6 +2,7 @@
 
 import os
 
+from dotenv import load_dotenv
 from openai import OpenAI
 from swarm import Agent, Swarm
 
@@ -9,13 +10,12 @@ EMBEDDINGS_MODEL = "sentence-transformers/all-mpnet-base-v2"
 
 
 def load_config() -> str:
-    """Read env file, parse PROXY_BASE_URL, return URL string."""
-    with open("env") as f:
-        for line in f:
-            line = line.strip()
-            if line.startswith("PROXY_BASE_URL="):
-                return line.split("=", 1)[1]
-    raise ValueError("PROXY_BASE_URL not found in env file")
+    """Load .env file and return PROXY_BASE_URL."""
+    load_dotenv()
+    url = os.environ.get("PROXY_BASE_URL")
+    if not url:
+        raise ValueError("PROXY_BASE_URL not set in environment or .env file")
+    return url
 
 
 class _EmptyVectorstore:
@@ -35,13 +35,17 @@ try:
             "vectorstore", embeddings, allow_dangerous_deserialization=True
         )
     else:
+        print("Warning: No FAISS index found; retrieve() will return no documents.")
         vectorstore = _EmptyVectorstore()
 except ImportError:
+    print("Warning: No FAISS index found; retrieve() will return no documents.")
     vectorstore = _EmptyVectorstore()
 
 
 def retrieve(question: str) -> str:
     """Search vectorstore, format results as [source, p.page]: content."""
+    if isinstance(vectorstore, _EmptyVectorstore):
+        return "[No indexed documents available — cannot provide cited sources.]"
     docs = vectorstore.similarity_search(question)
     if not docs:
         return ""

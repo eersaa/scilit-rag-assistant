@@ -1974,6 +1974,7 @@ dependencies = [
     { name = "openai" },
     { name = "openai-swarm" },
     { name = "pypdf" },
+    { name = "python-dotenv" },
     { name = "requests" },
     { name = "sentence-transformers" },
 ]
@@ -1994,6 +1995,7 @@ requires-dist = [
     { name = "openai" },
     { name = "openai-swarm" },
     { name = "pypdf" },
+    { name = "python-dotenv", specifier = ">=1.2.2" },
     { name = "requests" },
     { name = "sentence-transformers" },
 ]

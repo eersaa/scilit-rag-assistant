@@ -13,6 +13,7 @@ dependencies = [
     "openai",
     "openai-swarm",
     "requests",
+    "python-dotenv>=1.2.2",
 ]
 
 [dependency-groups]
